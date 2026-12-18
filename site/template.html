@@ -152,6 +152,37 @@ form.askf button{font:inherit;border:0;background:var(--ink);color:#fff;padding:
 .built .card h3 a{color:var(--ink)}
 @media (max-width:900px){ .auto,.ask,.tw3,.built,.next4{grid-template-columns:1fr} .kpis{grid-template-columns:1fr 1fr} }
 @media (max-width:560px){ .kpis{grid-template-columns:1fr} .kpi .big{font-size:2.1rem} .rstate{grid-template-columns:1fr} }
+
+/* operator's console */
+.simtag{display:inline-block;font-size:.8rem;padding:2px 10px;border-radius:999px;background:#FFF4D6;color:#6B4E00;border:1px solid #E8CF84;margin:0 0 10px}
+.console{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin:12px 0 0}
+.console .pane{border:1px solid var(--rule);border-radius:var(--r-s);padding:10px 12px;background:var(--paper)}
+.console h4{margin:0 0 6px;font-size:.9rem}
+.console p{margin:0;font-size:.9rem}
+.hyp{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) 3.4em;gap:6px;align-items:center;font-size:.84rem;font-variant-numeric:tabular-nums;margin:3px 0}
+.hyp .bar{height:10px;border-radius:5px;background:#D7E6F0;position:relative;overflow:hidden}
+.hyp .bar i{position:absolute;left:0;top:0;bottom:0;background:var(--focal);border-radius:5px}
+.hyp.truth span:first-child{font-weight:700}
+.knob{margin-bottom:14px}
+.knob .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.knob input[type=range]{flex:1;min-width:160px;accent-color:var(--focal)}
+.knob output{font-size:1.5rem;font-weight:700;font-variant-numeric:tabular-nums;min-width:3.2ch}
+.knob table td,.knob table th{font-size:.88rem}
+@media (max-width:560px){ .console{grid-template-columns:1fr} }
+/* guided tour */
+.tourbtn{font:inherit;font-size:.95rem;border:0;background:var(--focal);color:#fff;padding:8px 16px;border-radius:999px;cursor:pointer;margin:14px 0 0}
+.tourbtn:hover{filter:brightness(1.08)}
+#tour-bar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:min(920px,calc(100% - 24px));background:#1D2127;color:#fff;border-radius:var(--r-l);padding:12px 14px 10px;box-shadow:0 8px 28px rgba(0,0,0,.28);z-index:50}
+#tour-bar[hidden]{display:none}
+#tour-cap{margin:0 0 8px;font-size:1.08rem;line-height:1.4}
+#tour-bar .tb{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:.85rem}
+#tour-bar button{font:inherit;font-size:.85rem;border:1px solid #6B7480;background:transparent;color:#fff;padding:4px 12px;border-radius:999px;cursor:pointer}
+#tour-bar .prog{flex:1;height:4px;background:#3A4149;border-radius:2px;overflow:hidden;min-width:80px}
+#tour-bar .prog i{display:block;height:100%;width:0;background:#8EC5E8}
+body.touring{padding-bottom:150px}
+body.touring section{transition:opacity .45s}
+body.touring section:not(.tour-focus){opacity:.3}
+section.tour-focus{opacity:1}
 </style>
 </head>
 <body>
@@ -160,6 +191,7 @@ form.askf button{font:inherit;border:0;background:var(--ink);color:#fff;padding:
   <div class="brand"><h1>Cascade Court</h1><p>MIC Hackathon 3, challenge 2.3 (Cascade Hunters)</p></div>
   <p class="lede">Which theory of magic-angle graphene matches each real STM sample, how sure can we be, and where exactly does the theory fail? Every verdict below is a calibrated probability, and every claim of failure is a statistical test against the organisers' own model of the microscope.</p>
   <nav class="jump" aria-label="Sections"><a href="#samples">Real samples</a><a href="#autonomy">Self-driving STS</a><a href="#next">What to measure next</a><a href="#twist">One twist, three views</a><a href="#scored">Scored task</a><a href="#fails">Where theory fails</a><a href="#ask">Ask the Court</a><a href="#method">How it works</a><a href="#built">Built with</a><a href="#reproduce">Reproduce</a></nav>
+  <button class="tourbtn" id="tour-btn" type="button">▶ Play the case (2 min)</button>
 </header>
 
 <section class="hero" id="samples" aria-label="Real samples">
@@ -203,6 +235,7 @@ form.askf button{font:inherit;border:0;background:var(--ink);color:#fff;padding:
   <p class="sub" id="au-sub"></p>
   <div class="auto">
     <div class="card replay">
+      <span class="simtag">Virtual instrument: the organisers' simulator, not a real tip</span>
       <div class="tabs" role="group" aria-label="Choose a session" id="au-tabs"></div>
       <div class="rmap" id="au-map" aria-label="The virtual instrument's map, revealed one spectrum at a time"><canvas id="au-cv"></canvas><canvas id="au-ov"></canvas></div>
       <div class="strip" id="au-strip" style="margin:6px 0 0"></div>
@@ -212,9 +245,20 @@ form.askf button{font:inherit;border:0;background:var(--ink);color:#fff;padding:
         <input type="range" id="au-n" min="1" max="10" step="1" value="1" aria-label="Number of spectra taken">
       </div>
       <dl class="rstate" id="au-state" aria-live="polite"></dl>
+      <div class="console">
+        <div class="pane"><h4>Next spectrum</h4><p id="au-next"></p></div>
+        <div class="pane"><h4>Leading hypotheses now</h4><div id="au-hyp"></div></div>
+      </div>
       <p class="caption" id="au-caption"></p>
     </div>
     <div>
+      <div class="card knob" id="au-knob">
+        <h3>You set the reward; the Court picks the action</h3>
+        <p class="small" style="margin:0 0 8px">How sure must it be before it stops? Drag to change the stopping rule for all 24 sessions.</p>
+        <div class="row"><label for="au-t">Stop at P(near hit) ≥</label><input type="range" id="au-t" min="0" max="7" step="1" value="6"><output id="au-t-out" for="au-t">0.95</output></div>
+        <div id="au-t-table"></div>
+        <p class="small" id="au-t-note" style="margin:6px 0 0"></p>
+      </div>
       <div class="kpis" id="au-kpis"></div>
       <div class="card"><h3 id="au-chart-title"></h3><div id="au-chart"></div><p class="small" id="au-chart-note"></p></div>
     </div>
@@ -303,6 +347,11 @@ form.askf button{font:inherit;border:0;background:var(--ink);color:#fff;padding:
 </section>
 
 <footer id="foot"></footer>
+<div id="tour-bar" hidden role="region" aria-label="Guided tour">
+  <p id="tour-cap" aria-live="polite"></p>
+  <div class="tb"><span id="tour-count"></span><div class="prog"><i id="tour-prog"></i></div>
+    <button id="tour-prev" type="button">Back</button><button id="tour-pause" type="button">Pause</button><button id="tour-next" type="button">Next</button><button id="tour-exit" type="button">Exit</button></div>
+</div>
 </div>
 
 <script id="data" type="application/json">__DATA__</script>
@@ -495,7 +544,8 @@ function table(head, rows){ return `<table><thead><tr>${head.map(h=>`<th>${h}</t
 (function autonomy(){
   const A = D.autonomy; if(!A) return;
   $("au-title").textContent = A.title; $("au-sub").textContent = A.sub; $("au-caption").textContent = A.caption;
-  let si = 0, pol = "agent", n = 1, timer = null;
+  let si = 0, pol = "agent", n = 1, timer = null, stopT = 0.95;
+  const stopAt = (seq)=>{ const s_=seq.steps.find(x=>x.p_near>=stopT-1e-9); return s_ ? s_.n : null; };
   const tabs = $("au-tabs");
   const S = () => A.showcase[si];
   A.showcase.forEach((s,i)=>{ const b=document.createElement("button"); b.textContent=s.tab; b.setAttribute("aria-pressed", i===0?"true":"false");
@@ -514,7 +564,18 @@ function table(head, rows){ return `<table><thead><tr>${head.map(h=>`<th>${h}</t
     const last=ord[ord.length-1]; c2.lineWidth=2; c2.strokeStyle="#1D2127"; c2.strokeRect(last*colw+1,1,Math.max(colw-2,2),H-2);
     const nxt=seq.order[n]; if(nxt!==undefined){ c2.setLineDash([5,4]); c2.strokeStyle="#0E5A8A"; c2.strokeRect(nxt*colw+1,1,Math.max(colw-2,2),H-2); c2.setLineDash([]); }
     $("au-n").max=seq.steps.length; $("au-n").value=n;
-    strip(); state();
+    strip(); state(); consolePane();
+  }
+  function consolePane(){
+    const s=S(), seq=s[pol], st=seq.steps[n-1], nxt=seq.order[n], g=s.gate;
+    const sn=stopAt(seq);
+    if(sn!==null && n>=sn) $("au-next").innerHTML = `None needed: the Court is sure enough to stop at your threshold (${stopT.toFixed(2)}). The other ${s.J-n} gates are never measured.`;
+    else if(nxt===undefined) $("au-next").textContent = "The budget of spectra is spent.";
+    else if(pol==="agent") $("au-next").innerHTML = `Gate <strong>${g[nxt]>=0?"+":""}${g[nxt].toFixed(1)} V</strong>. Of the ${s.J-n} gates not measured yet, this is where the leading cascades' predicted spectra disagree most (tallest bar above).`;
+    else $("au-next").innerHTML = `Gate <strong>${g[nxt]>=0?"+":""}${g[nxt].toFixed(1)} V</strong>, simply the next one along the sweep.`;
+    const tr=s.truth;
+    $("au-hyp").innerHTML = st.top3.map(h_=>{ const isT=Math.abs(h_[0]-tr[0])<1e-6&&Math.abs(h_[1]-tr[1])<1e-6&&Math.abs(h_[2]-tr[2])<1e-6;
+      return `<div class="hyp${isT?" truth":""}"><span>θ ${h_[0].toFixed(2)}°, ε ${h_[1].toFixed(0)}, w0/w1 ${h_[2].toFixed(1)}${isT?" (truth)":""}</span><span class="bar"><i style="width:${(100*h_[3]).toFixed(1)}%"></i></span><span>${h_[3]<0.01?"<0.01":h_[3].toFixed(2)}</span></div>`; }).join("");
   }
   function strip(){
     const s=S(), host=$("au-strip"); host.innerHTML=""; const J=s.J, W=760, H=86, T=22, B=H-4;
@@ -528,7 +589,7 @@ function table(head, rows){ return `<table><thead><tr>${head.map(h=>`<th>${h}</t
     el("line",{x1:0,x2:W,y1:B,y2:B,stroke:"#9AA1A8"},svg);
   }
   function state(){
-    const s=S(), seq=s[pol], st=seq.steps[n-1], stopN=seq.stop.n;
+    const s=S(), seq=s[pol], st=seq.steps[n-1], stopN=stopAt(seq);
     const ans=`θ ${fmt(st.answer[0],2)}°, ε ${fmt(st.answer[1],0)}, w0/w1 ${fmt(st.answer[2],1)}`;
     const truth=`θ ${fmt(s.truth[0],2)}°, ε ${fmt(s.truth[1],0)}, w0/w1 ${fmt(s.truth[2],1)}`;
     const verdict = (stopN!==null && n>=stopN) ? `Sure enough to stop after ${stopN} spectr${stopN===1?"um":"a"}` : "Still measuring";
@@ -545,13 +606,28 @@ function table(head, rows){ return `<table><thead><tr>${head.map(h=>`<th>${h}</t
   $("au-play").onclick=()=>{
     if(timer){ stop(); return; }
     const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const seq=S()[pol], target = seq.stop.n!==null && n < seq.stop.n ? seq.stop.n : seq.steps.length;
+    const seq=S()[pol], sn=stopAt(seq), target = sn!==null && n < sn ? sn : seq.steps.length;
     if(n>=target){ n=1; }
     if(reduce){ n=target; draw(); return; }
     $("au-play").textContent="Pause";
     timer=setInterval(()=>{ if(n>=target){ stop(); return; } n++; draw(); }, 900);
   };
   window.addEventListener("resize", ()=>draw());
+  // the operator's knob: one stopping rule for every session, read off the recorded runs
+  const TH=A.thresholds, kn=$("au-t"); kn.max=TH.agent.length-1; kn.value=TH.agent.findIndex(r=>Math.abs(r.t-0.95)<1e-9);
+  const NAMES={agent:"The Court chooses", c2f:"Fixed even spread", sweep:"Standard sweep"};
+  function knob(){
+    const i=+kn.value; stopT=TH.agent[i].t; $("au-t-out").textContent=stopT.toFixed(2);
+    $("au-t-table").innerHTML = table(["policy","spectra per verdict","near hits","at least, 95 % conf."],
+      ["agent","c2f","sweep"].map(k=>{ const r=TH[k][i]; return [NAMES[k], `${r.mean_n.toFixed(2)} <span class="small">(median ${r.median_n})</span>`,
+        `<span class="${r.near<r.maps?"no":""}">${r.near} / ${r.maps}</span>`, `${(100*r.lower95).toFixed(0)} %`]; }));
+    $("au-t-note").textContent = `A full gate map takes about ${A.n_full} spectra. Even ${TH.agent[i].maps} right out of ${TH.agent[i].maps} only proves at least ${(100*TH.agent[i].lower95).toFixed(0)} % with 95 % confidence, so the claim stays modest. Sessions that never reach the threshold end at ${A.curves.agent.n.length} spectra with their last answer.`;
+    stop(); draw();
+  }
+  kn.addEventListener("input", knob);
+  window.__au = { select:(i)=>tabs.children[i].click(), policy:(p)=>$(p==="agent"?"au-p-agent":"au-p-sweep").click(),
+                  play:()=>{ if(!timer) $("au-play").click(); }, knob:(i)=>{ kn.value=i; knob(); }, knobIndex:(t)=>TH.agent.findIndex(r=>Math.abs(r.t-t)<1e-9) };
+  knob();
   // KPIs and chart
   $("au-kpis").innerHTML = A.kpis.map(k=>`<div class="kpi"><div class="big">${k.value}<small>${k.unit||""}</small></div><p>${k.label}</p></div>`).join("");
   $("au-chart-title").textContent = A.chart_title; $("au-chart-note").textContent = A.chart_note;
@@ -678,6 +754,46 @@ function table(head, rows){ return `<table><thead><tr>${head.map(h=>`<th>${h}</t
 
 /* ---------- built with ---------- */
 $("built-cards").innerHTML = (D.built||[]).map(b=>`<div class="card"><h3>${b.url?`<a href="${b.url}">${esc(b.name)}</a>`:esc(b.name)}</h3><p>${b.text}</p></div>`).join("");
+
+
+/* ---------- guided tour: play the case ---------- */
+(function tour(){
+  const T=D.tour; if(!T) return;
+  const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let i=-1, playing=true, timer=null, t0=0, raf=null, anims=[];
+  const bar=$("tour-bar"), cap=$("tour-cap");
+  const later=(f,ms)=>{ const h_=setTimeout(f,ms); anims.push(h_); };
+  function clearAnims(){ anims.forEach(clearTimeout); anims=[]; }
+  function tween(from,to,ms,set,done){ if(reduce){ set(to); done&&done(); return; } const s0=performance.now();
+    const step=now=>{ const k=Math.min(1,(now-s0)/ms), e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2; set(from+(to-from)*e); if(k<1) anims.push(requestAnimationFrame(step)); else done&&done(); };
+    anims.push(requestAnimationFrame(step)); }
+  const ACT={
+    wipe:()=>{ select(0); tween(0.5,0.12,1600,v=>{wipeFrac=v;layoutWipe();},()=>tween(0.12,0.88,3200,v=>{wipeFrac=v;layoutWipe();},()=>tween(0.88,0.5,1400,v=>{wipeFrac=v;layoutWipe();}))); },
+    reveal:()=>{ const b=document.querySelector("#v-reveal button"); if(b) b.click(); },
+    selfdrive:()=>{ if(!window.__au) return; __au.policy("agent"); __au.select(2); later(()=>__au.play(),700); },
+    knob:()=>{ if(!window.__au) return; const a=__au.knobIndex(0.95), b=__au.knobIndex(0.5); later(()=>__au.knob(b),1200); later(()=>__au.policy("sweep"),2600); later(()=>__au.knob(a),7000); later(()=>__au.policy("agent"),9000); },
+    twist:()=>{ const sl=$("tw-theta"), set=v=>{ sl.value=v.toFixed(3); sl.dispatchEvent(new Event("input")); }; tween(1.04,0.92,2200,set,()=>tween(0.92,1.18,4200,set,()=>tween(1.18,+D.twist.samples[0].theta,2000,set))); },
+    ask:()=>{ const c=[...document.querySelectorAll("#ask-chips button")]; const b=c.find(x=>/strain/i.test(x.textContent))||c[0]; if(b) b.click(); },
+  };
+  function go(k){
+    clearAnims(); clearTimeout(timer); if(k<0) k=0; if(k>=T.length){ end(); return; }
+    i=k; const st=T[i];
+    document.querySelectorAll("section.tour-focus").forEach(e=>e.classList.remove("tour-focus"));
+    const el=document.querySelector(st.sel); if(el){ el.classList.add("tour-focus"); el.scrollIntoView({behavior:reduce?"auto":"smooth", block:"start"}); }
+    cap.textContent=st.cap; $("tour-count").textContent=`${i+1} / ${T.length}`;
+    if(st.act && ACT[st.act]) later(ACT[st.act], reduce?0:900);
+    t0=performance.now(); if(playing) timer=setTimeout(()=>go(i+1), st.dur);
+    cancelAnimationFrame(raf); const tick=()=>{ const k_=Math.min(1,(performance.now()-t0)/T[i].dur); $("tour-prog").style.width=(playing?100*k_:0)+"%"; if(k_<1&&playing) raf=requestAnimationFrame(tick); }; raf=requestAnimationFrame(tick);
+  }
+  function start(){ document.body.classList.add("touring"); bar.hidden=false; playing=true; $("tour-pause").textContent="Pause"; go(0); }
+  function end(){ clearAnims(); clearTimeout(timer); cancelAnimationFrame(raf); document.body.classList.remove("touring"); bar.hidden=true;
+    document.querySelectorAll("section.tour-focus").forEach(e=>e.classList.remove("tour-focus")); }
+  $("tour-btn").onclick=start;
+  $("tour-next").onclick=()=>go(i+1); $("tour-prev").onclick=()=>go(i-1); $("tour-exit").onclick=end;
+  $("tour-pause").onclick=()=>{ playing=!playing; $("tour-pause").textContent=playing?"Pause":"Play"; if(playing) go(i); else { clearTimeout(timer); cancelAnimationFrame(raf); } };
+  document.addEventListener("keydown",e=>{ if(bar.hidden) return; if(e.key==="Escape") end(); if(e.key==="ArrowRight"&&!e.target.matches("input")) go(i+1); if(e.key==="ArrowLeft"&&!e.target.matches("input")) go(i-1); });
+  if(/[?&]tour=1/.test(location.search)) setTimeout(start, 600);
+})();
 
 /* ---------- method, reproduce, footer ---------- */
 $("steps").innerHTML = D.method.map(m=>`<li><h3>${esc(m.title)}</h3><p>${m.text}</p></li>`).join("");

@@ -36,7 +36,8 @@ Uncertainty on real maps comes from a block bootstrap over fillings, because the
 - *Self-driving STS (agent-driven instrument):* on the organisers' forward model as a virtual instrument, the Court picks each next gate
   voltage where the plausible cascades disagree and stops at a 0.95 probability of a near hit. On {sd_maps} fresh pseudo-experiments with an
   unknown gate calibration it stopped after a median of {sd_median} spectrum (mean {sd_mean}; a full map has about {sd_full}), and {sd_near_stop} of
-  its verdicts were near hits.
+  its verdicts were near hits. An operator's console shows each next gate and why, and a stopping knob lets the human set the
+  reward (how sure before stopping) while the agent picks the action.
 - *What to measure next:* on every real sample the plausible cascades disagree most at filling +3 to +3.9, where the data stop; energy
   resolution is not the bottleneck ({rx_strain_42} of the strain contrast survives 4.2 K and 1 mV rms lock-in modulation). The prescription
   is given in lock-in settings.

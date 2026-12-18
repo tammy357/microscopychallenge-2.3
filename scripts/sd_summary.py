@@ -63,8 +63,10 @@ def main():
                 post = posterior(L, T)
                 d = decide(post, labels)
                 ans = (d["theta"], d["eps"], d["w0w1"])
+                top = np.argsort(-post)[:3]
                 rec = dict(n=st["n"], exact_cascade=int(np.argmax(L)) == ci, near=bool(near(ans, truth)),
-                           exact=bool(exact(ans, truth)), p_near=float(d["p_near"]), answer=list(ans))
+                           exact=bool(exact(ans, truth)), p_near=float(d["p_near"]), answer=list(ans),
+                           top3=[[float(labels[k][0]), float(labels[k][1]), float(labels[k][2]), float(post[k])] for k in top])
                 seq.append(rec)
                 if st["n"] in table[p]:
                     t = table[p][st["n"]]
@@ -93,6 +95,28 @@ def main():
         print("   near hit by n:     ", " ".join(f"{v:.2f}" for v in curves[p]["near"]))
         print("   mean P(near) by n: ", " ".join(f"{v:.2f}" for v in curves[p]["p_near"]))
 
+    # the operator's knob: stop as soon as P(near hit) >= t; a session that never gets there ends at the budget
+    from scipy.stats import beta
+    def lower95(k, n):
+        """One-sided 95 % lower confidence bound on a success rate (Clopper-Pearson)."""
+        return float(0.05 ** (1.0 / n)) if k == n else (float(beta.ppf(0.05, k, n - k + 1)) if k > 0 else 0.0)
+    thresholds = {}
+    for p in POL:
+        rows_t = []
+        for t in (0.5, 0.6, 0.7, 0.8, 0.85, 0.9, 0.95, 0.99):
+            ns_, ok_, reached = [], [], 0
+            for row in per_map:
+                seq = row[p]["steps"]
+                hit = next((s_ for s_ in seq if s_["p_near"] >= t), None)
+                reached += hit is not None
+                s_ = hit or seq[-1]
+                ns_.append(s_["n"]); ok_.append(s_["near"])
+            k = int(sum(ok_)); nn = len(ok_)
+            rows_t.append(dict(t=t, median_n=float(np.median(ns_)), mean_n=float(np.mean(ns_)), near=k, maps=nn,
+                               reached=reached, lower95=lower95(k, nn)))
+        thresholds[p] = rows_t
+        print(p, "knob:", "  ".join(f"t={r['t']:.2f}: {r['mean_n']:.2f} spectra, {r['near']}/{r['maps']} near (>= {100*r['lower95']:.0f} %)" for r in rows_t))
+
     # replays for the page: the maps that kept full traces
     shows = []
     for m, row in zip(maps, per_map):
@@ -107,7 +131,7 @@ def main():
                working_temperature=meta["working_temperature"], stop_p=a.stop,
                temperatures={str(k): v["T"] for k, v in temps.items()},
                n_avail=dict(min=int(min(n_avail)), max=int(max(n_avail)), mean=float(np.mean(n_avail))),
-               curves=curves, summary=summary, maps=per_map, showcase=shows,
+               curves=curves, summary=summary, thresholds=thresholds, maps=per_map, showcase=shows,
                levels={lv: sum(1 for m in maps if m["level"] == lv) for lv in ("easy", "medium", "hard")})
     Path(a.out).write_text(json.dumps(out))
     print(f"wrote {a.out}")

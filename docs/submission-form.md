@@ -8,11 +8,11 @@ Paste these into the form at https://forms.gle/fUJh65WQHAHHuTGy5 and, for the ha
 
 **Project title:** Cascade Court: calibrated verdicts on magic-angle graphene
 
-**Test CSV (public link):** https://github.com/<your-user>/microscopychallenge-2.3/blob/<commit>/submission/test_predictions.csv (240 rows: id, theta, eps, w0w1 and their sigmas)
+**Test CSV (public link):** https://github.com/tammy357/microscopychallenge-2.3/blob/<commit>/submission/test_predictions.csv (240 rows: id, theta, eps, w0w1 and their sigmas)
 
-**Public repository (required):** https://github.com/<your-user>/microscopychallenge-2.3/tree/<commit>
+**Public repository (required):** https://github.com/tammy357/microscopychallenge-2.3/tree/<commit>
 
-**Results page:** https://<your-user>.github.io/microscopychallenge-2.3/
+**Results page:** https://tammy357.github.io/microscopychallenge-2.3/
 
 **Short description of the method:**
 An exact likelihood inversion of the organisers' microscope model, not a learned regressor. Every grid cascade is rendered as the
@@ -44,7 +44,8 @@ Uncertainty on real maps comes from a block bootstrap over fillings, because the
 - *Self-driving STS (agent-driven instrument):* on the organisers' forward model as a virtual instrument, the Court picks each next gate
   voltage where the plausible cascades disagree and stops at a 0.95 probability of a near hit. On 24 fresh pseudo-experiments with an
   unknown gate calibration it stopped after a median of 1 spectrum (mean 1.5; a full map has about 75), and 100 % of
-  its verdicts were near hits.
+  its verdicts were near hits. An operator's console shows each next gate and why, and a stopping knob lets the human set the
+  reward (how sure before stopping) while the agent picks the action.
 - *What to measure next:* on every real sample the plausible cascades disagree most at filling +3 to +3.9, where the data stop; energy
   resolution is not the bottleneck (94 % of the strain contrast survives 4.2 K and 1 mV rms lock-in modulation). The prescription
   is given in lock-in settings.
@@ -57,4 +58,4 @@ Claude (the coding and analysis agent, and the page's question answering); Verce
 
 **Video:** <link to the 2-minute video>
 
-**Write-up:** https://github.com/<your-user>/microscopychallenge-2.3/blob/<commit>/docs/summary.pdf
+**Write-up:** https://github.com/tammy357/microscopychallenge-2.3/blob/<commit>/docs/summary.pdf

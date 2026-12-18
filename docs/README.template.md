@@ -5,7 +5,7 @@ It answers five questions for every scanning tunnelling spectroscopy (STS) map o
 which theory cascade made it, how sure we can be, where the theory fails, what to measure next, and how few spectra a self-driving
 microscope needs to reach the same verdict.
 
-**Interactive results page:** `docs/index.html` (the same file as `site/index.html`). Open it in any browser, or publish it with
+**Interactive results page:** `docs/index.html` (the same file as `site/index.html`). Press **▶ Play the case** at the top, or open the page with `?tour=1`, for a captioned two-minute guided tour that drives every demo. Open it in any browser, or publish it with
 GitHub Pages: Settings > Pages > Deploy from a branch, branch `main`, folder `/docs`. **Write-up:** `docs/summary.pdf`.
 
 ## Results at a glance
@@ -37,7 +37,7 @@ ranges). On {sd_maps} fresh pseudo-experiments ({sd_levels}; seed {sd_seed}) it 
 (mean {sd_mean}; a full gate map has about {sd_full}, so about **{sd_fold}× fewer**), and **{sd_near_stop}** of those verdicts are near
 hits. A single spectrum at the window centre gives a near hit on {sd_near1_agent} of maps, one at the band edge (where a standard sweep
 starts) on {sd_near1_sweep}. The exact cascade stays on top in every map from {sd_first_exact} spectra (the Court / a fixed even spread /
-a sweep): once a few spectra are in, where to measure matters less than knowing when to stop. Probabilities on partial maps use their own
+a sweep): once a few spectra are in, where to measure matters less than knowing when to stop. On the page, an operator's console shows each next gate with its reason and the leading hypotheses, and a stopping knob replays all sessions under any threshold from 0.5 to 0.99, with a 95 % lower bound on accuracy (24 of 24 right still only proves at least 88 %). Probabilities on partial maps use their own
 temperature ({sd_T}), cross-fitted on half of the sessions and applied to the other half. This is on the simulator, where the theory is
 exactly right; on real samples it is not (above), so a real session needs those tests as well. Code: `court/autonomy.py`,
 `scripts/self_driving.py`, `scripts/sd_summary.py`.

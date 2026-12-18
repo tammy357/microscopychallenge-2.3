@@ -122,9 +122,10 @@ def autonomy_block(A):
         nV, J = q.shape
         def slim(row):
             return dict(order=row["order"], stop=row["stop"],
-                        steps=[dict(n=st["n"], answer=st["answer"], p_near=st["p_near"], near=st["near"]) for st in row["steps"]])
+                        steps=[dict(n=st["n"], answer=st["answer"], p_near=st["p_near"], near=st["near"],
+                                    top3=[[t[0], t[1], t[2], round(t[3], 4)] for t in st["top3"]]) for st in row["steps"]])
         shows.append(dict(tab=f"{LEVEL_TAB.get(sh['level'], sh['level'])} ({sh['profile']})", cascade=sh["cascade"], truth=sh["truth"],
-                          nV=int(nV), J=int(J), map_b64=base64.b64encode(q.tobytes()).decode(),
+                          nV=int(nV), J=int(J), map_b64=base64.b64encode(q.tobytes()).decode(), gate=sh["gate"],
                           agent=slim(sh["agent"]), sweep=slim(sh["sweep"]), D=sh["D"]))
     nav = A["n_avail"]["mean"]
     ag, sw, cf = S["agent"], S["c2f"], S["sweep"]
@@ -152,7 +153,7 @@ def autonomy_block(A):
              f"fixed even spread of gates and a standard sweep."),
         caption=("Grey columns: not measured yet. Solid outline: the latest spectrum; dashed: the next one. Probabilities on partial "
                  "maps use their own temperature, cross-fitted on half of the sessions and applied to the other half."),
-        showcase=shows, kpis=kpis, curves=C,
+        showcase=shows, kpis=kpis, curves=C, thresholds=A["thresholds"], n_full=round(nav),
         chart_title="Share of maps where the exact generating cascade comes out on top",
         chart_note=(f"{A['n_maps']} fresh pseudo-experiments, three policies, same instrument, same fits. Near hits (the challenge's "
                     f"score) are already {100*C['agent']['near'][0]:.0f} % after one spectrum for the Court and the even spread, "
@@ -293,7 +294,10 @@ def ask_and_facts(M, R, samples, AU, NX, A_raw, Pr):
                           full_map_spectra=round(nav), exact_cascade_all_maps_after={k: A_raw["summary"][k]["first_n_all_exact"] for k in ("agent", "c2f", "sweep")},
                           policies={"agent": "the Court picks the gate where plausible cascades disagree most",
                                     "c2f": "fixed even spread of gates", "sweep": "standard sequential sweep from the band edge"},
-                          caveat="on the organisers' simulator, where the theory is exactly right; real samples fail the theory"),
+                          caveat="on the organisers' simulator, where the theory is exactly right; real samples fail the theory",
+                          stop_threshold_tradeoff={k: [dict(threshold=r["t"], mean_spectra=round(r["mean_n"], 2), near_hits=f"{r['near']}/{r['maps']}",
+                                                            lower_95_percent=round(100 * r["lower95"])) for r in A_raw["thresholds"][k]]
+                                                   for k in ("agent", "c2f", "sweep")}),
         measure_next=dict(summary="extend the gate sweep on the electron side to filling +3.9; energy resolution is not the bottleneck",
                           strain_separation_kept_at_4K_1mVrms_percent=round(NX["strain_keep_42_1"]),
                           strain_separation_kept_at_12K_4mVrms_percent=round(NX["strain_keep_corner"]),
@@ -332,6 +336,50 @@ BUILT = [
          text="One twist, three views turns each spectroscopic twist angle into the moiré period and the diffraction-spot "
               "splitting an electron microscope measures; 4D-STEM Bragg interferometry maps twist and heterostrain locally."),
 ]
+
+
+def tour_block(M, R, samples, A_raw, NX):
+    w = samples[0]
+    f_ = w["fit"]
+    th = {r["t"]: r for r in A_raw["thresholds"]["agent"]}
+    sw = {r["t"]: r for r in A_raw["thresholds"]["sweep"]}
+    n_str = sum(1 for r in R["panels"]
+                if (r["L_qmc"]["qmc_strained"] - r["L_ipt_best"]) > 0
+                and r["L_qmc"]["qmc_strained"] >= r["L_qmc"]["qmc_unstrained"])
+    dev = M["dev"]["score"]
+    cov = float(np.mean([dev[l]["coverage_2sigma"] for l in ("easy", "medium", "hard")]))
+    ag = A_raw["summary"]["agent"]
+    steps = [
+        dict(sel="#samples", act="wipe", dur=13000,
+             cap=(f"Exhibit A: a real tunnelling map of magic-angle graphene ({w['short']}). Left of the divider, the data; right, "
+                  f"the best of 86 theory cascades, seen through the organisers' own microscope model.")),
+        dict(sel="#samples", act="reveal", dur=11000,
+             cap=(f"The verdict, fitted blind from the spectra alone: θ {f_['theta']:.2f}° ± {f_['theta_sigma']:.2f}, ε {f_['eps']:.0f}, "
+                  f"w0/w1 {f_['w0w1']:.1f}. Only now do we open the authors' own measurement: {w['published_theta']}°.")),
+        dict(sel="#autonomy", act="selfdrive", dur=14000,
+             cap=(f"Then the Court drives the microscope, here the organisers' simulator: after every spectrum it refits all 86 "
+                  f"theories, measures next where they disagree, and stops when it is sure. Median: {ag['median_n']:g} spectrum, "
+                  f"against about {round(A_raw['n_avail']['mean'])} in a full map.")),
+        dict(sel="#autonomy", act="knob", dur=13000,
+             cap=(f"You set the reward; the Court picks the action. Relax the stopping rule to 0.5: a standard sweep, which starts at "
+                  f"the band edge, gets {sw[0.5]['near']} of {sw[0.5]['maps']} right, the Court still {th[0.5]['near']} of {th[0.5]['maps']}.")),
+        dict(sel="#scored", act=None, dur=9000,
+             cap=(f"On the scored task: {dev['overall']:.3f} on dev with the exact cascade on all 60 maps, and a stated 2σ that "
+                  f"holds the truth on {100*cov:.0f} % of them.")),
+        dict(sel="#fails", act=None, dur=12000,
+             cap=(f"On real samples the theory fails, and the tests say where: no map fits as a correct theory would, electron and "
+                  f"hole sides disagree, and strained CT-QMC beats every IPT point on {n_str} of {len(R['panels'])} maps.")),
+        dict(sel="#next", act=None, dur=11000,
+             cap=(f"So the Court writes the next experiment: extend the gate sweep to filling +3.9, where the data stop. Energy "
+                  f"resolution is not the bottleneck: {NX['strain_keep_42_1']:.0f} % of the strain contrast survives 4.2 K and 1 mV rms.")),
+        dict(sel="#twist", act="twist", dur=13000,
+             cap="One twist, three views: the moiré a tunnelling microscope sees, the split diffraction spots an electron microscope sees, and the cascade itself."),
+        dict(sel="#ask", act="ask", dur=9000,
+             cap="Ask the Court: answers come only from the computed results, through Claude on the live page."),
+        dict(sel="#built", act=None, dur=8000,
+             cap="Built on the organisers' own kit, with Claude as the agent. Every number on this page reproduces from the public repository."),
+    ]
+    return steps
 
 
 def main():
@@ -429,6 +477,7 @@ def main():
     D["twist"] = twist_block(Tw, samples)
     D["ask"], facts = ask_and_facts(M, R, samples, D["autonomy"], D["next"], A_raw, Pr)
     D["built"] = BUILT
+    D["tour"] = tour_block(M, R, samples, A_raw, D["next"])
     (ROOT / "docs" / "court-facts.json").write_text(json.dumps(facts, indent=1, ensure_ascii=False))
     import base64
     font = lambda w: base64.b64encode((ROOT / "site" / "fonts" / f"atkinson-hyperlegible-latin-{w}-normal.woff2").read_bytes()).decode()

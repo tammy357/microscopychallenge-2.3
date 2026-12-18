@@ -76,7 +76,159 @@
    "c2f": "fixed even spread of gates",
    "sweep": "standard sequential sweep from the band edge"
   },
-  "caveat": "on the organisers' simulator, where the theory is exactly right; real samples fail the theory"
+  "caveat": "on the organisers' simulator, where the theory is exactly right; real samples fail the theory",
+  "stop_threshold_tradeoff": {
+   "agent": [
+    {
+     "threshold": 0.5,
+     "mean_spectra": 1.04,
+     "near_hits": "24/24",
+     "lower_95_percent": 88
+    },
+    {
+     "threshold": 0.6,
+     "mean_spectra": 1.17,
+     "near_hits": "24/24",
+     "lower_95_percent": 88
+    },
+    {
+     "threshold": 0.7,
+     "mean_spectra": 1.21,
+     "near_hits": "24/24",
+     "lower_95_percent": 88
+    },
+    {
+     "threshold": 0.8,
+     "mean_spectra": 1.25,
+     "near_hits": "24/24",
+     "lower_95_percent": 88
+    },
+    {
+     "threshold": 0.85,
+     "mean_spectra": 1.38,
+     "near_hits": "24/24",
+     "lower_95_percent": 88
+    },
+    {
+     "threshold": 0.9,
+     "mean_spectra": 1.42,
+     "near_hits": "24/24",
+     "lower_95_percent": 88
+    },
+    {
+     "threshold": 0.95,
+     "mean_spectra": 1.46,
+     "near_hits": "24/24",
+     "lower_95_percent": 88
+    },
+    {
+     "threshold": 0.99,
+     "mean_spectra": 1.75,
+     "near_hits": "24/24",
+     "lower_95_percent": 88
+    }
+   ],
+   "c2f": [
+    {
+     "threshold": 0.5,
+     "mean_spectra": 1.04,
+     "near_hits": "24/24",
+     "lower_95_percent": 88
+    },
+    {
+     "threshold": 0.6,
+     "mean_spectra": 1.21,
+     "near_hits": "24/24",
+     "lower_95_percent": 88
+    },
+    {
+     "threshold": 0.7,
+     "mean_spectra": 1.25,
+     "near_hits": "24/24",
+     "lower_95_percent": 88
+    },
+    {
+     "threshold": 0.8,
+     "mean_spectra": 1.29,
+     "near_hits": "24/24",
+     "lower_95_percent": 88
+    },
+    {
+     "threshold": 0.85,
+     "mean_spectra": 1.38,
+     "near_hits": "24/24",
+     "lower_95_percent": 88
+    },
+    {
+     "threshold": 0.9,
+     "mean_spectra": 1.42,
+     "near_hits": "24/24",
+     "lower_95_percent": 88
+    },
+    {
+     "threshold": 0.95,
+     "mean_spectra": 1.5,
+     "near_hits": "24/24",
+     "lower_95_percent": 88
+    },
+    {
+     "threshold": 0.99,
+     "mean_spectra": 1.79,
+     "near_hits": "24/24",
+     "lower_95_percent": 88
+    }
+   ],
+   "sweep": [
+    {
+     "threshold": 0.5,
+     "mean_spectra": 1.17,
+     "near_hits": "22/24",
+     "lower_95_percent": 76
+    },
+    {
+     "threshold": 0.6,
+     "mean_spectra": 1.25,
+     "near_hits": "22/24",
+     "lower_95_percent": 76
+    },
+    {
+     "threshold": 0.7,
+     "mean_spectra": 1.5,
+     "near_hits": "23/24",
+     "lower_95_percent": 82
+    },
+    {
+     "threshold": 0.8,
+     "mean_spectra": 1.67,
+     "near_hits": "24/24",
+     "lower_95_percent": 88
+    },
+    {
+     "threshold": 0.85,
+     "mean_spectra": 1.79,
+     "near_hits": "24/24",
+     "lower_95_percent": 88
+    },
+    {
+     "threshold": 0.9,
+     "mean_spectra": 1.92,
+     "near_hits": "24/24",
+     "lower_95_percent": 88
+    },
+    {
+     "threshold": 0.95,
+     "mean_spectra": 2.29,
+     "near_hits": "24/24",
+     "lower_95_percent": 88
+    },
+    {
+     "threshold": 0.99,
+     "mean_spectra": 2.62,
+     "near_hits": "24/24",
+     "lower_95_percent": 88
+    }
+   ]
+  }
  },
  "measure_next": {
   "summary": "extend the gate sweep on the electron side to filling +3.9; energy resolution is not the bottleneck",
