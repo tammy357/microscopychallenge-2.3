@@ -25,5 +25,6 @@ python scripts/self_driving.py --n 8 --seed 303 --budget 10 --init 1 --shard 1/2
 python scripts/sd_summary.py runs/sd_a.json runs/sd_b.json --out results/self_driving.json
 python scripts/prescribe.py --out results/prescription.json
 python scripts/twist_views.py --out results/twist_views.json
+python scripts/real_replay.py --panel wong2020/fig1c_low_res --budget 16 --out results/real_replay.json
 python scripts/build_site.py                                            # -> site/index.html, docs/index.html, docs/court-facts.json
 node --test tests/ask.test.js                                           # Ask the Court function, against a local stand-in API

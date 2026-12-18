@@ -234,6 +234,7 @@ section.tour-focus{opacity:1}
   <h2 id="au-title"></h2>
   <p class="sub" id="au-sub"></p>
   <div class="auto">
+    <div>
     <div class="card replay">
       <span class="simtag">Virtual instrument: the organisers' simulator, not a real tip</span>
       <div class="tabs" role="group" aria-label="Choose a session" id="au-tabs"></div>
@@ -250,6 +251,8 @@ section.tour-focus{opacity:1}
         <div class="pane"><h4>Leading hypotheses now</h4><div id="au-hyp"></div></div>
       </div>
       <p class="caption" id="au-caption"></p>
+    </div>
+    <div class="card" id="au-real" hidden style="margin-top:18px"><h3>Now on a real map: the same loop, replayed on measured spectra</h3><div id="au-real-chart"></div><p class="small" id="au-real-text" style="margin:6px 0 0"></p></div>
     </div>
     <div>
       <div class="card knob" id="au-knob">
@@ -467,7 +470,8 @@ function verdict(s){
   if(s.published_theta!==null){
     const b=document.createElement("button"); b.textContent="Show the twist angle the authors measured";
     const p=document.createElement("p"); p.className="small"; p.style.margin="0 0 8px"; p.textContent="Fitted blind, from the spectra alone. The published value was never an input.";
-    b.onclick=()=>{ rv.innerHTML=`<p style="margin:0"><strong>Published: ${fmt(s.published_theta,2)}°</strong>. Our blind fit: ${fmt(f.theta,2)}° ± ${fmt(f.theta_sigma,3)}°, a difference of ${fmt(f.theta-s.published_theta,2)}°.</p><p class="small" style="margin:6px 0 0">${esc(s.published_note||"")}</p>`; };
+    b.onclick=()=>{ const z=Math.abs(s.published_z), zs = !s.published_in_grid ? ` It lies outside the theory grid, ${fmt(z,1)} of our σ away.` : (z<=2 ? ` That is ${fmt(z,1)} of our stated σ: inside our 2σ.` : ` That is ${fmt(z,1)} of our stated σ: outside our 2σ.`);
+      rv.innerHTML=`<p style="margin:0"><strong>Published: ${fmt(s.published_theta,2)}°</strong>. Our blind fit: ${fmt(f.theta,2)}° ± ${fmt(f.theta_sigma,3)}°, a difference of ${fmt(f.theta-s.published_theta,2)}°.${zs}</p><p class="small" style="margin:6px 0 0">${esc(s.published_note||"")}</p>`; };
     rv.appendChild(p); rv.appendChild(b);
   }
   $("v-findings").innerHTML = s.findings.map(x=>`<li>${x}</li>`).join("");
@@ -628,6 +632,26 @@ function table(head, rows){ return `<table><thead><tr>${head.map(h=>`<th>${h}</t
   window.__au = { select:(i)=>tabs.children[i].click(), policy:(p)=>$(p==="agent"?"au-p-agent":"au-p-sweep").click(),
                   play:()=>{ if(!timer) $("au-play").click(); }, knob:(i)=>{ kn.value=i; knob(); }, knobIndex:(t)=>TH.agent.findIndex(r=>Math.abs(r.t-t)<1e-9) };
   knob();
+  // replay on a real map
+  if(A.real){
+    const Rr=A.real, host=$("au-real-chart"); $("au-real").hidden=false; $("au-real-text").textContent=Rr.text;
+    const W=560, H=230, L=52, R=W-14, T=14, B=H-38, nmax=Rr.budget;
+    const svg=el("svg",{viewBox:`0 0 ${W} ${H}`, role:"img", "aria-label":"Twist angle answered after each measured spectrum of the real map"},host);
+    const all=[Rr.full.theta-2*Rr.full.sigma, Rr.full.theta+2*Rr.full.sigma, Rr.published||Rr.full.theta].concat(...Object.values(Rr.policies).map(p=>p.steps.map(s=>s.theta)));
+    const lo=Math.min(...all)-0.01, hi=Math.max(...all)+0.01, x=scale(1,nmax,L,R), y=scale(lo,hi,B,T);
+    el("rect",{x:L,width:R-L,y:y(Rr.full.theta+Rr.full.sigma),height:y(Rr.full.theta-Rr.full.sigma)-y(Rr.full.theta+Rr.full.sigma),fill:"#D7E6F0"},svg);
+    el("line",{x1:L,x2:R,y1:y(Rr.full.theta),y2:y(Rr.full.theta),stroke:"#0E5A8A","stroke-width":1.2},svg);
+    txt(svg,R-4,y(Rr.full.theta+Rr.full.sigma)-4,`full-map verdict ± σ`,{"text-anchor":"end","font-size":12,fill:"#0E5A8A"});
+    if(Rr.published!==null){ el("line",{x1:L,x2:R,y1:y(Rr.published),y2:y(Rr.published),stroke:"#8A6D3B","stroke-dasharray":"5 4"},svg); txt(svg,L+4,y(Rr.published)-4,`published ${Rr.published}°`,{"font-size":12,fill:"#8A6D3B"}); }
+    ticks(lo,hi,4).forEach(v=>txt(svg,L-6,y(v)+4,v.toFixed(2)+"°",{"text-anchor":"end","font-size":12}));
+    for(let n_=1;n_<=nmax;n_+= (nmax>12?2:1)) txt(svg,x(n_),B+16,n_,{"text-anchor":"middle","font-size":12});
+    txt(svg,(L+R)/2,H-4,"Measured spectra taken",{"text-anchor":"middle","font-size":12,fill:"#1D2127"});
+    [["c2f","#1D2127",""],["sweep","#8A6D3B","2 3"]].forEach(([k,col,dash])=>{ const P_=Rr.policies[k]; if(!P_) return; let d="";
+      P_.steps.forEach((s_,i)=>{ d+=`${i?"L":"M"}${x(s_.n)},${y(s_.theta)}`; }); el("path",{d,fill:"none",stroke:col,"stroke-width":k==="c2f"?2.2:1.6,"stroke-dasharray":dash},svg);
+      P_.steps.forEach(s_=>el("circle",{cx:x(s_.n),cy:y(s_.theta),r:k==="c2f"?3.2:2.4,fill:s_.near?col:"#fff",stroke:col,"stroke-width":1.4},svg));
+      if(P_.stop){ const s_=P_.steps[P_.stop-1]; el("circle",{cx:x(s_.n),cy:y(s_.theta),r:8,fill:"none",stroke:col,"stroke-width":1.6},svg); txt(svg,x(s_.n)+10,y(s_.theta)+(k==="c2f"?-8:16),`${k==="c2f"?"even spread":"sweep"} stops`,{"font-size":12,fill:col}); } });
+    host.insertAdjacentHTML("beforeend", `<p class="small" style="margin:4px 0 0">Solid: even spread of gates; dotted: standard sweep. Filled points are within a near hit of the full-map verdict, open points are not; rings mark where the model-free rule stops.</p>`);
+  }
   // KPIs and chart
   $("au-kpis").innerHTML = A.kpis.map(k=>`<div class="kpi"><div class="big">${k.value}<small>${k.unit||""}</small></div><p>${k.label}</p></div>`).join("");
   $("au-chart-title").textContent = A.chart_title; $("au-chart-note").textContent = A.chart_note;
@@ -718,9 +742,10 @@ function table(head, rows){ return `<table><thead><tr>${head.map(h=>`<th>${h}</t
   }
   function update(){ const th=+slider.value; out.textContent=fmt(th,3)+"°"; real(th); diff(th); casc(th); }
   slider.addEventListener("input", update);
-  $("tw-table").innerHTML = table(["sample","θ from spectra","moiré period","published θ","its moiré period","difference"],
+  $("tw-table").innerHTML = table(["sample","θ from spectra","moiré period","published θ","its moiré period","published θ within our 2σ?"],
     Tw.samples.map(sm=>[esc(sm.short), `${fmt(sm.theta,2)}° ± ${fmt(sm.sigma,3)}`, `${fmt(lam(sm.theta),1)} ± ${fmt(lam(sm.theta)*sm.sigma/sm.theta,1)} nm`,
-      sm.pub===null?"–":`${fmt(sm.pub,2)}°`, sm.pub===null?"–":`${fmt(lam(sm.pub),1)} nm`, sm.pub===null?"–":`${(lam(sm.theta)-lam(sm.pub)>=0?"+":"")}${fmt(lam(sm.theta)-lam(sm.pub),1)} nm`]));
+      sm.pub===null?"–":`${fmt(sm.pub,2)}°`, sm.pub===null?"–":`${fmt(lam(sm.pub),1)} nm`,
+      sm.pub===null?"–":(!sm.in_grid?`<span class="no">no: beyond the grid (${fmt(Math.abs(sm.z),1)}σ)</span>`:(Math.abs(sm.z)<=2?`<span class="ok">yes (${fmt(Math.abs(sm.z),1)}σ)</span>`:`<span class="no">no (${fmt(Math.abs(sm.z),1)}σ)</span>`))]));
   update();
 })();
 
@@ -779,7 +804,8 @@ $("built-cards").innerHTML = (D.built||[]).map(b=>`<div class="card"><h3>${b.url
     clearAnims(); clearTimeout(timer); if(k<0) k=0; if(k>=T.length){ end(); return; }
     i=k; const st=T[i];
     document.querySelectorAll("section.tour-focus").forEach(e=>e.classList.remove("tour-focus"));
-    const el=document.querySelector(st.sel); if(el){ el.classList.add("tour-focus"); el.scrollIntoView({behavior:reduce?"auto":"smooth", block:"start"}); }
+    const el=document.querySelector(st.sel), sc=(st.scroll && document.querySelector(st.scroll)) || el;
+    if(el){ el.classList.add("tour-focus"); sc.scrollIntoView({behavior:reduce?"auto":"smooth", block:"start"}); }
     cap.textContent=st.cap; $("tour-count").textContent=`${i+1} / ${T.length}`;
     if(st.act && ACT[st.act]) later(ACT[st.act], reduce?0:900);
     t0=performance.now(); if(playing) timer=setTimeout(()=>go(i+1), st.dur);

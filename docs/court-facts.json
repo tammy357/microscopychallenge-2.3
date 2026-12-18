@@ -281,6 +281,36 @@
    }
   ]
  },
+ "published_angle_check": [
+  {
+   "sample": "Wong 2020",
+   "published": 1.06,
+   "sigmas_from_blind_fit": 0.68,
+   "within_2_sigma": true,
+   "published_inside_theory_grid": true
+  },
+  {
+   "sample": "Oh 2021",
+   "published": 1.13,
+   "sigmas_from_blind_fit": 3.5,
+   "within_2_sigma": false,
+   "published_inside_theory_grid": false
+  },
+  {
+   "sample": "Wong 2020, high-res",
+   "published": 1.06,
+   "sigmas_from_blind_fit": 1.69,
+   "within_2_sigma": true,
+   "published_inside_theory_grid": true
+  },
+  {
+   "sample": "Choi 2021 (AB site)",
+   "published": 1.06,
+   "sigmas_from_blind_fit": 1.14,
+   "within_2_sigma": true,
+   "published_inside_theory_grid": true
+  }
+ ],
  "twist_views": [
   {
    "sample": "Wong 2020",

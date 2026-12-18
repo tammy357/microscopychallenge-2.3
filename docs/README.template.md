@@ -23,7 +23,7 @@ GitHub Pages: Settings > Pages > Deploy from a branch, branch `main`, folder `/d
 {real_table}
 
 θ, ε and w0/w1 are the best grid cascade; ± is its spread over 2000 bootstrap draws of the fillings. The published twist angle was read
-only after the fit. Oh 2021's 1.13° lies outside the grid (1.00–1.10°).
+only after the fit. Oh 2021's 1.13° lies outside the grid (1.00–1.10°). {pub_cover}
 
 {real_findings}
 
@@ -39,7 +39,7 @@ hits. A single spectrum at the window centre gives a near hit on {sd_near1_agent
 starts) on {sd_near1_sweep}. The exact cascade stays on top in every map from {sd_first_exact} spectra (the Court / a fixed even spread /
 a sweep): once a few spectra are in, where to measure matters less than knowing when to stop. On the page, an operator's console shows each next gate with its reason and the leading hypotheses, and a stopping knob replays all sessions under any threshold from 0.5 to 0.99, with a 95 % lower bound on accuracy (24 of 24 right still only proves at least 88 %). Probabilities on partial maps use their own
 temperature ({sd_T}), cross-fitted on half of the sessions and applied to the other half. This is on the simulator, where the theory is
-exactly right; on real samples it is not (above), so a real session needs those tests as well. Code: `court/autonomy.py`,
+exactly right; on real samples it is not (above), so a real session needs those tests as well.{real_replay} Code: `court/autonomy.py`,
 `scripts/self_driving.py`, `scripts/sd_summary.py`.
 
 **What to measure next, in instrument settings.** For each real sample, the plausible cascades (bootstrap probability) and the two

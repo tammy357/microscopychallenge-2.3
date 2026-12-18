@@ -87,6 +87,8 @@ def sample_block(r, T, eh_null=None):
                      "parameters are absorbing misfit the theory cannot explain." if abs(abs(fit["gamma"]) - EDGE_G) < 1e-6 else "")
                   + (f" The bias offset sits at the edge of its range (±{EDGE_E:g} meV)." if abs(abs(fit["dE0"]) - EDGE_E) < 1e-6 else "")),
         published_theta=pub["theta"], published_note=note,
+        published_z=(None if pub["theta"] is None else float((pub["theta"] - fit["theta"]) / fit["theta_sigma"])),
+        published_in_grid=(pub["theta"] is not None and 1.0 - 1e-9 <= pub["theta"] <= 1.10 + 1e-9),
         findings=findings,
         top=[dict(theta=t["theta"], eps=t["eps"], w0w1=t["w0w1"], p=t["p"]) for t in r["top"]],
         top_note=("Share of 2000 bootstrap draws (fillings resampled in blocks) in which each grid cascade fits best. On real "
@@ -210,13 +212,19 @@ def next_block(Pr, R):
 
 
 def twist_block(Tw, samples):
-    sm = [dict(short=s["short"], theta=s["fit"]["theta"], sigma=s["fit"]["theta_sigma"], pub=s["published_theta"]) for s in samples]
+    sm = [dict(short=s["short"], theta=s["fit"]["theta"], sigma=s["fit"]["theta_sigma"], pub=s["published_theta"],
+               z=s["published_z"], in_grid=s["published_in_grid"]) for s in samples]
+    inside = [x for x in sm if x["pub"] is not None and x["in_grid"]]
+    n_cov = sum(1 for x in inside if abs(x["z"]) <= 2)
     return dict(
         sub=("The twist angle sets everything. A tunnelling microscope sees it as the moiré period, an electron microscope as "
              "diffraction spots split by θ, and spectroscopy as the shape of the cascade. Slide θ, or jump to what each real "
              "sample's spectra say."),
-        note=("The moiré period follows from θ alone; its ± comes from the bootstrap spread of θ. Published angles are the "
-              "authors' own measurements. Oh 2021's 1.13° lies outside the theory grid (1.00–1.10°), so no grid cascade can return it."),
+        note=(f"The moiré period follows from θ alone; its ± comes from the bootstrap spread of θ. Published angles are the "
+              f"authors' own measurements, and local twist varies across a device on the nanoscale (Kazmierczak et al. 2021). "
+              f"Where the theory grid (1.00–1.10°) can reach the published angle, it lies inside our stated 2σ on {n_cov} of "
+              f"{len(inside)} samples; Oh 2021's 1.13° is beyond the grid, so no grid cascade can return it."),
+        coverage=dict(inside=n_cov, of=len(inside)),
         eps=Tw["eps"], w0w1=Tw["w0w1"], nu=Tw["nu"], E=Tw["E"], maps=[dict(theta=m["theta"], b64=m["b64"]) for m in Tw["maps"]],
         samples=sm)
 
@@ -247,7 +255,8 @@ def ask_and_facts(M, R, samples, AU, NX, A_raw, Pr):
                 f"{M['test']['expected_near_hit']:.3f}.")),
         dict(q="How sure is the twist angle for Wong 2020?",
              a=(f"Blind, from the spectra alone: θ = {w['fit']['theta']:.2f}° ± {w['fit']['theta_sigma']:.3f}° (spread over 2000 "
-                f"bootstrap draws of the fillings). The authors report {w['published_theta']}°. As a moiré period that is "
+                f"bootstrap draws of the fillings). The authors report {w['published_theta']}°, {abs(w['published_z']):.1f} of our σ away, "
+                f"inside our stated uncertainty. As a moiré period that is "
                 f"{moire_nm(w['fit']['theta']):.1f} nm from the spectra against {moire_nm(w['published_theta']):.1f} nm published.")),
         dict(q="Does the theory explain the real maps?",
              a=(f"No. On every real panel the best fit is worse than all {pw['global_test']['n_rep']} replicates of the fitted model "
@@ -302,6 +311,10 @@ def ask_and_facts(M, R, samples, AU, NX, A_raw, Pr):
                           strain_separation_kept_at_4K_1mVrms_percent=round(NX["strain_keep_42_1"]),
                           strain_separation_kept_at_12K_4mVrms_percent=round(NX["strain_keep_corner"]),
                           panels=[dict(sample=pp["short"], measured_filling=pp["measured"], next_window=pp["window"]) for pp in NX["panels"]]),
+        published_angle_check=[dict(sample=x["short"], published=x["published_theta"],
+                                    sigmas_from_blind_fit=(round(abs(x["published_z"]), 2) if x["published_z"] is not None else None),
+                                    within_2_sigma=(abs(x["published_z"]) <= 2 if x["published_z"] is not None else None),
+                                    published_inside_theory_grid=x["published_in_grid"]) for x in samples],
         twist_views=[dict(sample=x["short"], theta_from_spectra=x["fit"]["theta"], moire_period_nm=round(moire_nm(x["fit"]["theta"]), 2),
                           published_theta=x["published_theta"],
                           published_moire_period_nm=(round(moire_nm(x["published_theta"]), 2) if x["published_theta"] else None)) for x in samples],
@@ -363,6 +376,19 @@ def tour_block(M, R, samples, A_raw, NX):
         dict(sel="#autonomy", act="knob", dur=13000,
              cap=(f"You set the reward; the Court picks the action. Relax the stopping rule to 0.5: a standard sweep, which starts at "
                   f"the band edge, gets {sw[0.5]['near']} of {sw[0.5]['maps']} right, the Court still {th[0.5]['near']} of {th[0.5]['maps']}.")),
+    ]
+    rr = ROOT / "results" / "real_replay.json"
+    if rr.exists():
+        RR = json.load(open(rr))
+        c, sw = RR["policies"]["c2f"], RR["policies"]["sweep"]
+        if c["stop"] and sw["stop"]:
+            a_, b_ = c["steps"][c["stop"] - 1], sw["steps"][sw["stop"] - 1]
+            steps.append(dict(sel="#autonomy", scroll="#au-real", act=None, dur=13000,
+                cap=(f"Then on a real map: the same loop replayed on {w['short']}'s measured spectra. An even spread of gates settles "
+                     f"after {c['stop']} spectra at θ {a_['answer'][0]:.2f}°, {'within' if a_['near_full'] else 'outside'} a near hit of "
+                     f"the full-map verdict; a sweep from the band edge settles at θ {b_['answer'][0]:.2f}°, "
+                     f"{'within' if b_['near_full'] else 'outside'} it.")))
+    steps += [
         dict(sel="#scored", act=None, dur=9000,
              cap=(f"On the scored task: {dev['overall']:.3f} on dev with the exact cascade on all 60 maps, and a stated 2σ that "
                   f"holds the truth on {100*cov:.0f} % of them.")),
@@ -473,6 +499,35 @@ def main():
     Pr = json.load(open(ROOT / "results" / "prescription.json"))
     Tw = json.load(open(ROOT / "results" / "twist_views.json"))
     D["autonomy"] = autonomy_block(A_raw)
+    rp = ROOT / "results" / "real_replay.json"
+    if rp.exists():
+        RR = json.load(open(rp))
+        full = next(x for x in R["panels"] if f"{x['dataset']}/{x['panel']}" == RR["panel"])
+        pols = {}
+        for k, v in RR["policies"].items():
+            pols[k] = dict(stop=v["stop"], steps=[dict(n=st["n"], theta=st["answer"][0], eps=st["answer"][1], w0w1=st["answer"][2],
+                                                      near=st["near_full"]) for st in v["steps"]])
+        c = pols["c2f"]; st = c["stop"]
+        a_stop = c["steps"][st - 1] if st else None
+        moved = sum(1 for x in c["steps"][st:] if not x["near"]) if st else None
+        D["autonomy"]["real"] = dict(
+            label=SHORT.get(RR["panel"], RR["panel"]), J=RR["J"], budget=RR["budget"], settle=RR["settle"],
+            full=dict(theta=full["fit"]["theta"], sigma=full["fit"]["theta_sigma"], eps=full["fit"]["eps"], w0w1=full["fit"]["w0w1"]),
+            published=RR["published"], policies=pols,
+            text=(f"Replayed on the real {SHORT.get(RR['panel'], RR['panel'])} map: each spectrum is a measured column, the gate "
+                  f"calibration is not given, and since the theory is misspecified here the stopping rule is model-free (the same "
+                  f"answer, within a near hit, {RR['settle']} times in a row). With an even spread of gates the Court stops after "
+                  + (f"{st} of {RR['J']} spectra at θ {a_stop['theta']:.2f}°, ε {a_stop['eps']:.0f}, w0/w1 {a_stop['w0w1']:.1f}, "
+                     f"{'within' if a_stop['near'] else 'outside'} a near hit of its full-map verdict. But its answer keeps moving inside the "
+                     f"bootstrap's spread as spectra arrive ({moved} of the next {RR['budget']-st} steps leave it)."
+                     + (lambda sw: (f" A standard sweep from the band edge settles too, after {sw['stop']} spectra, at θ "
+                                    f"{sw['steps'][sw['stop']-1]['theta']:.2f}°: {'within' if sw['steps'][sw['stop']-1]['near'] else 'outside'} "
+                                    f"a near hit. On this map, where to measure mattered more than on the simulator.")
+                        if sw and sw.get("stop") else "")(pols.get("sweep"))
+                     + " On real samples a fast verdict is a starting point; the full-map tests above decide." if st else
+                     f"no point within {RR['budget']} spectra: its answer keeps moving inside the bootstrap's spread.")))
+    else:
+        D["autonomy"]["real"] = None
     D["next"] = next_block(Pr, R)
     D["twist"] = twist_block(Tw, samples)
     D["ask"], facts = ask_and_facts(M, R, samples, D["autonomy"], D["next"], A_raw, Pr)

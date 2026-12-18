@@ -74,6 +74,13 @@ def numbers():
     head = ("| Panel | θ (blind) | ε | w0/w1 | θ published | mean column ρ, data vs replicates | e/h halves agree | "
             "CT-QMC vs best IPT (log-evidence: unstrained / strained) |\n|---|---|---|---|---|---|---|---|")
     n["real_table"] = head + "\n" + "\n".join(rows)
+    zs = []
+    for r in R["panels"]:
+        pt = r["published"]["theta"]
+        if pt is not None and 1.0 - 1e-9 <= pt <= 1.10 + 1e-9:
+            zs.append(abs(pt - r["fit"]["theta"]) / r["fit"]["theta_sigma"])
+    n["pub_cover"] = (f"Where the theory grid can reach the published angle, it lies within our stated 2σ on "
+                      f"{sum(z <= 2 for z in zs)} of {len(zs)} panels ({', '.join(f'{z:.1f}σ' for z in zs)} away).")
     bullets = [
         f"- **The theory-plus-microscope model fails on every real map, and the failure is significant.** Mean column correlation with the "
         f"best grid cascade stays far below what the same model reaches on its own replicates ({n['n_rep']} replicates per panel, "
@@ -120,6 +127,22 @@ def numbers():
              rx_ipt_min=f"{100*min(P['ipt_budget'][-1][-1]/P['ipt_budget'][0][0] for P in Pr['panels']):.0f} %",
              rx_windows="; ".join(f"{SHORT.get(P['dataset']+'/'+P['panel'], P['label']).split(',')[0]} ν {P['next_window_ipt'][0]:+.1f} to {P['next_window_ipt'][1]:+.1f}"
                                   for P in Pr["panels"]))
+    rr = ROOT / "results" / "real_replay.json"
+    n["real_replay"] = ""
+    if rr.exists():
+        RR = json.load(open(rr))
+        c, sw = RR["policies"]["c2f"], RR["policies"]["sweep"]
+        def at(pol):
+            st = pol["stop"]
+            if not st:
+                return "never settles"
+            a_ = pol["steps"][st - 1]
+            return (f"settles after {st} spectra at θ {a_['answer'][0]:.2f}°, "
+                    f"{'within' if a_['near_full'] else 'outside'} a near hit of the full-map verdict")
+        n["real_replay"] = (f" **Replayed on a real map** ({SHORT.get(RR['panel'], RR['panel'])}, {RR['J']} measured spectra; model-free stop: "
+                            f"the same answer {RR['settle']} times in a row, since the theory is misspecified there): an even spread of gates "
+                            f"{at(c)}, a standard sweep from the band edge {at(sw)}; the answer keeps moving inside the bootstrap's spread "
+                            f"afterwards, so on real samples a fast verdict is a starting point (`scripts/real_replay.py`, `results/real_replay.json`).")
     lam = lambda th: 0.246 / (2 * np.sin(np.radians(th) / 2))
     w = R["panels"][0]
     n.update(tw_wong=f"{lam(w['fit']['theta']):.1f} ± {lam(w['fit']['theta'])*w['fit']['theta_sigma']/w['fit']['theta']:.1f} nm",

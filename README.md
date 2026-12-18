@@ -28,7 +28,7 @@ GitHub Pages: Settings > Pages > Deploy from a branch, branch `main`, folder `/d
 | Choi 2021, Fig. 4a (AB site) | 1.10° ± 0.035 | 8.0 ± 1.6 | 0.9 | 1.06° | 0.33 vs 0.97 | **no** | +2.0 / +0.8 |
 
 θ, ε and w0/w1 are the best grid cascade; ± is its spread over 2000 bootstrap draws of the fillings. The published twist angle was read
-only after the fit. Oh 2021's 1.13° lies outside the grid (1.00–1.10°).
+only after the fit. Oh 2021's 1.13° lies outside the grid (1.00–1.10°). Where the theory grid can reach the published angle, it lies within our stated 2σ on 3 of 3 panels (0.7σ, 1.7σ, 1.1σ away).
 
 - **The theory-plus-microscope model fails on every real map, and the failure is significant.** Mean column correlation with the best grid cascade stays far below what the same model reaches on its own replicates (40 replicates per panel, through the organisers' forward model with the noise they calibrated on Wong et al. 2020).
 - **Electron and hole sides want different parameters on 3 of the 3 panels that cover both** when fitted on their own; the IPT grid is particle-hole symmetric, so a correct theory would not need two answers (on fresh synthetic maps the two halves agree in 100 % of 30 cases).
@@ -47,7 +47,7 @@ hits. A single spectrum at the window centre gives a near hit on 100 % of maps, 
 starts) on 92 %. The exact cascade stays on top in every map from 6 / 8 / 4 spectra (the Court / a fixed even spread /
 a sweep): once a few spectra are in, where to measure matters less than knowing when to stop. On the page, an operator's console shows each next gate with its reason and the leading hypotheses, and a stopping knob replays all sessions under any threshold from 0.5 to 0.99, with a 95 % lower bound on accuracy (24 of 24 right still only proves at least 88 %). Probabilities on partial maps use their own
 temperature (0.34 and 0.42), cross-fitted on half of the sessions and applied to the other half. This is on the simulator, where the theory is
-exactly right; on real samples it is not (above), so a real session needs those tests as well. Code: `court/autonomy.py`,
+exactly right; on real samples it is not (above), so a real session needs those tests as well. **Replayed on a real map** (Wong 2020, Fig. 1c, 71 measured spectra; model-free stop: the same answer 3 times in a row, since the theory is misspecified there): an even spread of gates settles after 5 spectra at θ 1.02°, within a near hit of the full-map verdict, a standard sweep from the band edge settles after 3 spectra at θ 1.08°, outside a near hit of the full-map verdict; the answer keeps moving inside the bootstrap's spread afterwards, so on real samples a fast verdict is a starting point (`scripts/real_replay.py`, `results/real_replay.json`). Code: `court/autonomy.py`,
 `scripts/self_driving.py`, `scripts/sd_summary.py`.
 
 **What to measure next, in instrument settings.** For each real sample, the plausible cascades (bootstrap probability) and the two
@@ -150,6 +150,7 @@ python scripts/self_driving.py --n 8 --seed 303 --budget 10 --init 1 --shard 1/2
 python scripts/sd_summary.py runs/sd_a.json runs/sd_b.json --out results/self_driving.json
 python scripts/prescribe.py --out results/prescription.json
 python scripts/twist_views.py --out results/twist_views.json
+python scripts/real_replay.py --panel wong2020/fig1c_low_res --budget 16 --out results/real_replay.json
 python scripts/build_site.py                                            # -> site/index.html, docs/index.html, docs/court-facts.json
 node --test tests/ask.test.js                                           # Ask the Court function, against a local stand-in API
 ```
