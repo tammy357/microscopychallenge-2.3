@@ -79,6 +79,7 @@ Pages copy, also set `ALLOWED_ORIGIN=https://<you>.github.io` there and put the 
 | GitHub Pages | serves `docs/` at the submitted commit |
 | Lock-in amplifiers (e.g. Zurich Instruments MFLI) | the measurement prescription is stated in lock-in settings (modulation in mV rms) |
 | Electron microscopy (4D-STEM) | one twist, three views converts each spectroscopic θ into what TEM and 4D-STEM measure |
+| Valency MCP | re-checked every outside source; results in docs/valency-source-check.md |
 
 ## Method
 
